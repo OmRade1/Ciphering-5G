@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5G/4G Ciphering Workflow Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0e27;
+            color: #00ff88;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #1a1f3a 0%, #0f1729 100%);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            text-shadow: 0 0 20px #00ff88;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #00d4ff;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            font-weight: bold;
+            color: #0a0e27;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.8);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #00d4ff;
+        }
+
+        input[type="range"] {
+            width: 150px;
+        }
+
+        .workflow-container {
+            display: grid;
+            grid-template-columns: 1fr 300px 1fr;
+            gap: 20px;
+            margin-top: 30px;
+            min-height: 600px;
+        }
+
+        .side {
+            background: rgba(26, 31, 58, 0.6);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .side-title {
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-shadow: 0 0 10px #00d4ff;
+        }
+
+        .layer {
+            background: linear-gradient(135deg, #1a1f3a 0%, #14182e 100%);
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .layer:hover {
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.6);
+            transform: translateX(5px);
+        }
+
+        .layer.active {
+            background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+            color: #0a0e27;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.9);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .middle-section {
+            background: rgba(26, 31, 58, 0.6);
+            border: 2px solid #ff00ff;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .cipher-component {
+            background: linear-gradient(135deg, #2a1f3a 0%, #1a1429 100%);
+            border: 2px solid #ff00ff;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .cipher-component.active {
+            background: linear-gradient(135deg, #ff00ff 0%, #ff0080 100%);
+            color: #0a0e27;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.9);
+            animation: spin-glow 2s infinite;
+        }
+
+        @keyframes spin-glow {
+            0% { box-shadow: 0 0 20px rgba(255, 0, 255, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(255, 0, 255, 1); }
+            100% { box-shadow: 0 0 20px rgba(255, 0, 255, 0.5); }
+        }
+
+        .key-display {
+            font-family: monospace;
+            font-size: 0.9em;
+            margin-top: 5px;
+            color: #ffff00;
+        }
+
+        .count-display {
+            font-size: 1.5em;
+            color: #ffff00;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        .packet {
+            position: absolute;
+            background: linear-gradient(135deg, #00d4ff 0%, #0080ff 100%);
+            border: 2px solid #00d4ff;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-weight: bold;
+            color: #0a0e27;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+            transition: all 0.5s ease-in-out;
+            z-index: 100;
+            white-space: nowrap;
+        }
+
+        .packet.ciphered {
+            background: linear-gradient(135deg, #ff0080 0%, #ff00ff 100%);
+            border-color: #ff00ff;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+        }
+
+        .packet.deciphered {
+            background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.8);
+        }
+
+        .info-panel {
+            background: rgba(26, 31, 58, 0.9);
+            border: 2px solid #00d4ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .info-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #00d4ff;
+        }
+
+        .info-panel p {
+            color: #00ff88;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #1a1f3a 0%, #0f1729 100%);
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #00d4ff;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #ffff00;
+            font-size: 1.8em;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 3px;
+            border: 2px solid #fff;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #00ff88;
+            border-radius: 5px;
+            padding: 10px;
+            color: #00ff88;
+            font-size: 0.9em;
+            max-width: 250px;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+        }
+
+        .toggle-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #00d4ff;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .step-indicator {
+            text-align: center;
+            color: #ffff00;
+            font-size: 1.2em;
+            margin: 15px 0;
+            text-shadow: 0 0 10px #ffff00;
+        }
+
+        @keyframes flow {
+            0% { transform: translateY(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(100%); opacity: 0; }
+        }
+
+        .keystream-animation {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #ffff00, transparent);
+            animation: flow 2s infinite;
+        }
+
+        @media (max-width: 1200px) {
+            .workflow-container {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+
+        .xor-animation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .xor-box {
+            background: #1a1f3a;
+            border: 2px solid #ff00ff;
+            border-radius: 5px;
+            padding: 10px;
+            font-size: 2em;
+            color: #ff00ff;
+        }
+
+        .arrow {
+            color: #00d4ff;
+            font-size: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    
+    <div class="container">
+        <header>
+            <h1>🔐 5G/4G CIPHERING WORKFLOW VISUALIZER</h1>
+            <p class="subtitle">Interactive Protocol Stack Security Demonstration</p>
+        </header>
+
+        <div class="controls">
+            <button id="startBtn" onclick="startCiphering()">▶ Start Ciphering</button>
+            <button id="pauseBtn" onclick="pauseAnimation()">⏸ Pause</button>
+            <button id="resetBtn" onclick="resetAnimation()">🔄 Reset</button>
+            <button id="nextBtn" onclick="sendNextPacket()">📤 Send Next Packet</button>
+            
+            <div class="speed-control">
+                <label>Speed:</label>
+                <input type="range" id="speedSlider" min="0.5" max="3" step="0.5" value="1" onchange="updateSpeed()">
+                <span id="speedValue">1x</span>
+            </div>
+        </div>
+
+        <div class="toggle-group">
+            <div class="toggle">
+                <input type="checkbox" id="showBits" onchange="toggleBits()">
+                <label for="showBits">Show Raw Bits</label>
+            </div>
+            <div class="toggle">
+                <input type="checkbox" id="showAlgo" checked onchange="toggleAlgo()">
+                <label for="showAlgo">Show Algorithm Names</label>
+            </div>
+            <div class="toggle">
+                <input type="checkbox" id="stepMode" onchange="toggleStepMode()">
+                <label for="stepMode">Step-by-Step Mode</label>
+            </div>
+        </div>
+
+        <div class="step-indicator" id="stepIndicator">Ready to start</div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Packets Sent</div>
+                <div class="stat-value" id="packetCount">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Current COUNT</div>
+                <div class="stat-value" id="countValue">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Algorithm</div>
+                <div class="stat-value" id="algoValue">AES</div>
+            </div>
+        </div>
+
+        <div class="workflow-container">
+            <!-- Transmitter Side -->
+            <div class="side" id="transmitter">
+                <div class="side-title">📡 TRANSMITTER</div>
+                <div class="layer" data-layer="app-tx" onmouseenter="showTooltip(event, 'app-tx')" onmouseleave="hideTooltip()">
+                    APPLICATION
+                </div>
+                <div class="layer" data-layer="pdcp-tx" onmouseenter="showTooltip(event, 'pdcp-tx')" onmouseleave="hideTooltip()">
+                    PDCP (Ciphering)
+                </div>
+                <div class="layer" data-layer="rlc-tx" onmouseenter="showTooltip(event, 'rlc-tx')" onmouseleave="hideTooltip()">
+                    RLC
+                </div>
+                <div class="layer" data-layer="mac-tx" onmouseenter="showTooltip(event, 'mac-tx')" onmouseleave="hideTooltip()">
+                    MAC
+                </div>
+                <div class="layer" data-layer="phy-tx" onmouseenter="showTooltip(event, 'phy-tx')" onmouseleave="hideTooltip()">
+                    PHY
+                </div>
+            </div>
+
+            <!-- Cipher Engine -->
+            <div class="middle-section">
+                <div class="cipher-component" id="keyComp" onmouseenter="showTooltip(event, 'key')" onmouseleave="hideTooltip()">
+                    <div>🔑 CIPHER KEY</div>
+                    <div class="key-display" id="keyDisplay">K_UPenc</div>
+                </div>
+
+                <div class="cipher-component" id="countComp" onmouseenter="showTooltip(event, 'count')" onmouseleave="hideTooltip()">
+                    <div>🔢 COUNT</div>
+                    <div class="count-display" id="countDisplay">0x0000</div>
+                </div>
+
+                <div class="cipher-component" id="algoComp" onmouseenter="showTooltip(event, 'algo')" onmouseleave="hideTooltip()">
+                    <div>⚙️ ALGORITHM</div>
+                    <div id="algoName">AES-128</div>
+                </div>
+
+                <div class="cipher-component" id="keystreamComp" onmouseenter="showTooltip(event, 'keystream')" onmouseleave="hideTooltip()">
+                    <div>🌊 KEYSTREAM</div>
+                    <div style="font-size: 0.8em;">Generator</div>
+                </div>
+
+                <div class="cipher-component" id="xorComp" onmouseenter="showTooltip(event, 'xor')" onmouseleave="hideTooltip()">
+                    <div>⊕ XOR MIXER</div>
+                    <div id="xorDisplay"></div>
+                </div>
+            </div>
+
+            <!-- Receiver Side -->
+            <div class="side" id="receiver">
+                <div class="side-title">📱 RECEIVER</div>
+                <div class="layer" data-layer="phy-rx" onmouseenter="showTooltip(event, 'phy-rx')" onmouseleave="hideTooltip()">
+                    PHY
+                </div>
+                <div class="layer" data-layer="mac-rx" onmouseenter="showTooltip(event, 'mac-rx')" onmouseleave="hideTooltip()">
+                    MAC
+                </div>
+                <div class="layer" data-layer="rlc-rx" onmouseenter="showTooltip(event, 'rlc-rx')" onmouseleave="hideTooltip()">
+                    RLC
+                </div>
+                <div class="layer" data-layer="pdcp-rx" onmouseenter="showTooltip(event, 'pdcp-rx')" onmouseleave="hideTooltip()">
+                    PDCP (Deciphering)
+                </div>
+                <div class="layer" data-layer="app-rx" onmouseenter="showTooltip(event, 'app-rx')" onmouseleave="hideTooltip()">
+                    APPLICATION
+                </div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #00d4ff 0%, #0080ff 100%);"></div>
+                <span>Plaintext SDU</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #ff0080 0%, #ff00ff 100%);"></div>
+                <span>Ciphered PDU</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #00ff88 0%, #00d4ff 100%);"></div>
+                <span>Deciphered SDU</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffff00;"></div>
+                <span>Keys & COUNT</span>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>📚 Learning Information</h3>
+            <div id="infoContent">
+                <p><strong>What is Ciphering?</strong> Ciphering is the process of encrypting user data and control plane signaling in cellular networks to ensure confidentiality.</p>
+                <p><strong>PDCP Layer:</strong> The Packet Data Convergence Protocol (PDCP) layer handles ciphering and integrity protection. It operates on SDUs (Service Data Units) from upper layers.</p>
+                <p><strong>COUNT Value:</strong> A 32-bit value combining the PDCP sequence number and Hyper Frame Number (HFN). It ensures each packet is encrypted with a unique keystream, preventing replay attacks.</p>
+                <p><strong>Cipher Keys:</strong> K_UPenc for user plane data and K_RRCenc for RRC signaling. Both are derived from the master key K_eNB/K_gNB.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        let animationSpeed = 1;
+        let packetCounter = 0;
+        let countValue = 0;
+        let isAnimating = false;
+        let isPaused = false;
+        let stepByStep = false;
+        let currentStep = 0;
+        let showRawBits = false;
+        let showAlgorithm = true;
+
+        const algorithms = ['AES-128', 'SNOW 3G', 'ZUC-128'];
+        let currentAlgo = 0;
+
+        const tooltips = {
+            'app-tx': 'Application layer generates user data (SDU - Service Data Unit)',
+            'pdcp-tx': 'PDCP performs ciphering, integrity protection, and header compression',
+            'rlc-tx': 'RLC handles segmentation, ARQ, and in-sequence delivery',
+            'mac-tx': 'MAC performs scheduling, multiplexing, and HARQ',
+            'phy-tx': 'Physical layer handles coding, modulation, and RF transmission',
+            'phy-rx': 'Physical layer receives and demodulates RF signals',
+            'mac-rx': 'MAC demultiplexes and handles HARQ',
+            'rlc-rx': 'RLC reassembles segments and ensures in-order delivery',
+            'pdcp-rx': 'PDCP performs deciphering, integrity verification, and decompression',
+            'app-rx': 'Application receives the original user data',
+            'key': 'K_UPenc (User Plane) or K_RRCenc (Signaling) - 128/256-bit encryption key',
+            'count': 'COUNT = HFN || PDCP SN - Ensures unique encryption for each packet',
+            'algo': 'Supported algorithms: AES (default), SNOW 3G, ZUC - negotiated during connection',
+            'keystream': 'Pseudo-random bit sequence generated from Key + COUNT + algorithm',
+            'xor': 'XOR operation: Plaintext ⊕ Keystream = Ciphertext (reversible with same keystream)'
+        };
+
+        function updateSpeed() {
+            const slider = document.getElementById('speedSlider');
+            animationSpeed = parseFloat(slider.value);
+            document.getElementById('speedValue').textContent = animationSpeed + 'x';
+        }
+
+        function toggleBits() {
+            showRawBits = document.getElementById('showBits').checked;
+        }
+
+        function toggleAlgo() {
+            showAlgorithm = document.getElementById('showAlgo').checked;
+            document.getElementById('algoName').style.display = showAlgorithm ? 'block' : 'none';
+        }
+
+        function toggleStepMode() {
+            stepByStep = document.getElementById('stepMode').checked;
+        }
+
+        function showTooltip(event, key) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.textContent = tooltips[key] || 'Information not available';
+            tooltip.style.left = event.pageX + 15 + 'px';
+            tooltip.style.top = event.pageY + 15 + 'px';
+            tooltip.classList.add('visible');
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').classList.remove('visible');
+        }
+
+        function updateStepIndicator(message) {
+            document.getElementById('stepIndicator').textContent = message;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms / animationSpeed));
+        }
+
+        async function startCiphering() {
+            if (isAnimating && !isPaused) return;
+            
+            if (isPaused) {
+                isPaused = false;
+                return;
+            }
+
+            isAnimating = true;
+            isPaused = false;
+            currentStep = 0;
+
+            await runCipheringWorkflow();
+        }
+
+        function pauseAnimation() {
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+        }
+
+        function resetAnimation() {
+            isAnimating = false;
+            isPaused = false;
+            currentStep = 0;
+            packetCounter = 0;
+            countValue = 0;
+            
+            document.querySelectorAll('.layer').forEach(layer => layer.classList.remove('active'));
+            document.querySelectorAll('.cipher-component').forEach(comp => comp.classList.remove('active'));
+            document.querySelectorAll('.packet').forEach(packet => packet.remove());
+            
+            document.getElementById('packetCount').textContent = '0';
+            document.getElementById('countValue').textContent = '0';
+            document.getElementById('countDisplay').textContent = '0x0000';
+            document.getElementById('xorDisplay').innerHTML = '';
+            
+            updateStepIndicator('Ready to start');
+        }
+
+        function sendNextPacket() {
+            if (!isAnimating) {
+                startCiphering();
+            }
+        }
+
+        async function runCipheringWorkflow() {
+            // Step 1: SDU arrives from application
+            updateStepIndicator('Step 1: SDU arriving from upper layer');
+            await activateLayer('app-tx');
+            const packet = createPacket('SDU Data', false);
+            await movePacket(packet, 'app-tx', 'pdcp-tx');
+            if (stepByStep) await waitForUser();
+
+            // Step 2: PDCP processing
+            updateStepIndicator('Step 2: PDCP layer activated for ciphering');
+            await activateLayer('pdcp-tx');
+            await sleep(500);
+            if (stepByStep) await waitForUser();
+
+            // Step 3: COUNT increment
+            updateStepIndicator('Step 3: COUNT value incremented');
+            countValue++;
+            document.getElementById('countValue').textContent = countValue;
+            document.getElementById('countDisplay').textContent = '0x' + countValue.toString(16).padStart(4, '0');
+            await activateComponent('countComp');
+            if (stepByStep) await waitForUser();
+
+            // Step 4: Key activation
+            updateStepIndicator('Step 4: Cipher key loaded');
+            await activateComponent('keyComp');
+            if (stepByStep) await waitForUser();
+
+            // Step 5: Algorithm selection
+            updateStepIndicator('Step 5: Algorithm selected - ' + algorithms[currentAlgo]);
+            document.getElementById('algoValue').textContent = algorithms[currentAlgo].split('-')[0];
+            document.getElementById('algoName').textContent = algorithms[currentAlgo];
+            await activateComponent('algoComp');
+            currentAlgo = (currentAlgo + 1) % algorithms.length;
+            if (stepByStep) await waitForUser();
+
+            // Step 6: Keystream generation
+            updateStepIndicator('Step 6: Generating keystream');
+            await activateComponent('keystreamComp');
+            await sleep(800);
+            if (stepByStep) await waitForUser();
+
+            // Step 7: XOR operation
+            updateStepIndicator('Step 7: XOR mixing - Plaintext ⊕ Keystream');
+            await activateComponent('xorComp');
+            showXOROperation();
+            await sleep(1000);
+            packet.classList.add('ciphered');
+            packet.textContent = 'Ciphered PDU';
+            if (stepByStep) await waitForUser();
+
+            // Step 8: Transmission down the stack
+            updateStepIndicator('Step 8: Sending ciphered PDU down protocol stack');
+            deactivateAllComponents();
+            await movePacket(packet, 'pdcp-tx', 'rlc-tx');
+            await activateLayer('rlc-tx');
+            await movePacket(packet, 'rlc-tx', 'mac-tx');
+            await activateLayer('mac-tx');
+            await movePacket(packet, 'mac-tx', 'phy-tx');
+            await activateLayer('phy-tx');
+            if (stepByStep) await waitForUser();
+
+            // Step 9: Transmission to receiver
+            updateStepIndicator('Step 9: Transmitting over air interface');
+            await sleep(500);
+            await movePacket(packet, 'phy-tx', 'phy-rx', true);
+            if (stepByStep) await waitForUser();
+
+            // Step 10: Receiver processing
+            updateStepIndicator('Step 10: Receiver processing up the stack');
+            await activateLayer('phy-rx');
+            await movePacket(packet, 'phy-rx', 'mac-rx');
+            await activateLayer('mac-rx');
+            await movePacket(packet, 'mac-rx', 'rlc-rx');
+            await activateLayer('rlc-rx');
+            await movePacket(packet, 'rlc-rx', 'pdcp-rx');
+            if (stepByStep) await waitForUser();
+
+            // Step 11: Deciphering
+            updateStepIndicator('Step 11: PDCP deciphering with same key and COUNT');
+            await activateLayer('pdcp-rx');
+            await activateComponent('keyComp');
+            await activateComponent('countComp');
+            await activateComponent('xorComp');
+            showXOROperation();
+            await sleep(1000);
+            packet.classList.remove('ciphered');
+            packet.classList.add('deciphered');
+            packet.textContent = 'Restored SDU';
+            deactivateAllComponents();
+            if (stepByStep) await waitForUser();
+
+            // Step 12: Delivery to application
+            updateStepIndicator('Step 12: Delivering restored data to application');
+            await movePacket(packet, 'pdcp-rx', 'app-rx');
+            await activateLayer('app-rx');
+            await sleep(500);
+            packet.remove();
+
+            // Cleanup
+            packetCounter++;
+            document.getElementById('packetCount').textContent = packetCounter;
+            deactivateAllLayers();
+            
+            updateStepIndicator('✅ Ciphering workflow complete! Ready for next packet.');
+            isAnimating = false;
+        }
+
+        function createPacket(text, ciphered) {
+            const packet = document.createElement('div');
+            packet.className = 'packet' + (ciphered ? ' ciphered' : '');
+            packet.textContent = text;
+            if (showRawBits) {
+                packet.textContent += '\n' + generateRandomBits();
+            }
+            document.body.appendChild(packet);
+            return packet;
+        }
+
+        function generateRandomBits() {
+            let bits = '';
+            for (let i = 0; i < 32; i++) {
+                bits += Math.random() > 0.5 ? '1' : '0';
+                if ((i + 1) % 8 === 0) bits += ' ';
+            }
+            return bits;
+        }
+
+        async function movePacket(packet, fromLayer, toLayer, crossSection = false) {
+            const fromEl = document.querySelector(`[data-layer="${fromLayer}"]`);
+            const toEl = document.querySelector(`[data-layer="${toLayer}"]`);
+            
+            const fromRect = fromEl.getBoundingClientRect();
+            const toRect = toEl.getBoundingClientRect();
+            
+            packet.style.left = fromRect.left + fromRect.width / 2 - 50 + 'px';
+            packet.style.top = fromRect.top + fromRect.height / 2 - 20 + 'px';
+            
+            await sleep(100);
+            
+            packet.style.left = toRect.left + toRect.width / 2 - 50 + 'px';
+            packet.style.top = toRect.top + toRect.height / 2 - 20 + 'px';
+            
+            await sleep(500);
+        }
+
+        async function activateLayer(layerName) {
+            deactivateAllLayers();
+            const layer = document.querySelector(`[data-layer="${layerName}"]`);
+            layer.classList.add('active');
+            await sleep(300);
+        }
+
+        function deactivateAllLayers() {
+            document.querySelectorAll('.layer').forEach(layer => {
+                layer.classList.remove('active');
+            });
+        }
+
+        async function activateComponent(compId) {
+            const comp = document.getElementById(compId);
+            comp.classList.add('active');
+            await sleep(500);
+        }
+
+        function deactivateAllComponents() {
+            document.querySelectorAll('.cipher-component').forEach(comp => {
+                comp.classList.remove('active');
+            });
+        }
+
+        function showXOROperation() {
+            const xorDisplay = document.getElementById('xorDisplay');
+            xorDisplay.innerHTML = `
+                <div class="xor-animation">
+                    <span class="xor-box">Data</span>
+                    <span class="arrow">⊕</span>
+                    <span class="xor-box">Key</span>
+                    <span class="arrow">→</span>
+                    <span class="xor-box">Cipher</span>
+                </div>
+            `;
+        }
+
+        async function waitForUser() {
+            while (stepByStep && isAnimating) {
+                await sleep(100);
+                if (!stepByStep) break;
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStepIndicator('Ready to start - Click "Start Ciphering" to begin');
+        });
+    </script>
+</body>
+</html>
